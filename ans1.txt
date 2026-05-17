@@ -1,0 +1,433 @@
+1Q ROC and AUC
+
+import numpy as np
+import matplotlib.pyplot as plt
+
+from sklearn.metrics import *
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import train_test_split
+from sklearn.datasets import load_breast_cancer
+
+data = load_breast_cancer()
+X=data.data
+y=data.target
+
+X_train,X_test,y_train,y_test = train_test_split(X,y,test_size=0.2,random_state=42)
+
+model = LogisticRegression(max_iter=5000)
+model.fit(X_train,y_train)
+
+y_pred = model.predict(X_test)
+y_prob = model.predict_proba(X_test)[:,1] #Only positive values is considered
+
+cm = confusion_matrix(y_test, y_pred)
+print("Confusion Matrix: ",cm)
+
+TN, FP, FN,TP = cm.ravel()
+
+print("\nTP =", TP)
+print("TN =", TN)
+print("FP =", FP)
+print("FN =", FN)
+
+accuracy = (TP+TN)/(TP+TN+FP+FN)
+precision = TP/(TP+FP)
+recall = TP/(TP+FN)
+F1 = (2 * precision * recall)/(precision + recall)
+specificity = TN/(TN+FP)
+npv = TN/(TN+FN)
+mcc = ((TP*TN)-(FP*FN))/np.sqrt((TP+FP)*(TP+FN)*(TN+FP)*(TN+FN))
+
+print("\n--- Custom Metrics ---")
+
+print("Accuracy   :", accuracy)
+print("Precision  :", precision)
+print("Recall     :", recall)
+print("F1 Score   :", F1)
+print("Specificity:", specificity)
+print("NPV        :", npv)
+print("MCC        :", mcc)
+
+print("Accuracy: ",accuracy_score(y_test,y_pred))
+print("Precision  :", precision_score(y_test,y_pred))
+print("Recall     :", recall_score(y_test,y_pred))
+print("F1 Score   :", f1_score(y_test,y_pred))
+print("MCC        :", matthews_corrcoef(y_test,y_pred))
+
+fpr,tpr,_ =roc_curve(y_test,y_prob)
+model_auc = roc_auc_score(y_test,y_prob)
+
+random_probs = np.random.rand(len(y_test))
+rfpr,rtpr,_ = roc_curve(y_test,random_probs)
+random_auc = roc_auc_score(y_test,random_probs)
+
+plt.plot(fpr,tpr)
+plt.plot(rfpr,rtpr,'--')
+plt.plot([0,1],[0,1],'k--')
+
+plt.xlabel("False positive rate")
+plt.ylabel("True positive rate")
+plt.title("ROC Curve")
+plt.show()
+
+
+print("Model AUC: ",model_auc)
+print("Random AUC: ",random_auc)
+
+
+2. Find-S Algo
+
+def find_s(training_data):
+  hypothesis = ['⌀'] * (len(training_data[0])-1)
+
+  for ex in training_data:
+    if ex[-1] == 'Yes':
+      for i in range (len(hypothesis)):
+        if hypothesis[i] == '⌀':
+          hypothesis[i]=ex[i]
+
+        elif hypothesis[i]!=ex[i]:
+          hypothesis[i] = '?'
+
+  return hypothesis
+
+training_data = [
+    ['Sunny','Warm','Normal', 'Strong', 'Yes'],
+    ['Sunny','Warm','High', 'Strong', 'Yes'],
+    ['Rainy','Cold','High', 'Strong', 'No'],
+    ['Sunny','Warm','Normal', 'Weak', 'Yes'],
+]
+
+ans = find_s(training_data)
+print("Final Hypothesis: ", ans)
+
+
+3. Linear and logistic regression
+
+import numpy as np
+from sklearn.linear_model import LinearRegression, LogisticRegression
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import confusion_matrix, accuracy_score, precision_score, recall_score, mean_squared_error
+
+X = np.array([
+    [2,3,1,5],
+    [3,4,2,6],
+    [4,5,3,7],
+    [5,6,4,8],
+    [6,7,5,9],
+    [7,8,6,10]
+])
+
+y_class = np.array([0,0,0,1,1,1])
+y_reg = np.array([10,12,14,16,18,20])
+
+X_train, X_test, yc_train, yc_test = train_test_split(X,y_class,test_size=0.3,random_state=1)
+_,_,yr_train,yr_test = train_test_split(X,y_reg,test_size=0.3,random_state=1)
+
+log_model = LogisticRegression()
+log_model.fit(X_train,yc_train)
+y_pred_class = log_model.predict(X_test)
+
+lin_model = LinearRegression()
+lin_model.fit(X_train, yr_train)
+y_pred_reg = lin_model.predict(X_test)
+
+print("Confusion matrix: ",confusion_matrix(yc_test,y_pred_class))
+print("Accuracy: ",accuracy_score(yc_test,y_pred_class))
+print("Precision: ",precision_score(yc_test,y_pred_class))
+print("Recall: ",recall_score(yc_test,y_pred_class))
+
+mse = mean_squared_error(yr_test,y_pred_reg)
+rmse = np.sqrt(mse)
+
+print("MSE: ",mse)
+print("RMSE: ",rmse)
+
+new_data=np.array([[8,9,7,11]])
+
+print("Logistic Regression: ",log_model.predict(new_data))
+print("Linear Regression: ",lin_model.predict(new_data))
+
+
+4. ID3
+
+import pandas as pd
+from sklearn.preprocessing import LabelEncoder
+from sklearn.tree import DecisionTreeClassifier
+from sklearn import tree
+
+data = {
+    'Outlook':['Sunny','Sunny','Overcast','Rainy','Rainy'],
+    'Humidity': ['High', 'High', 'High', 'Normal', 'Normal'],
+    'Wind': ['Weak', 'Strong', 'Weak', 'Weak', 'Strong'],
+    'Play':['No','No','Yes','Yes','No']
+}
+
+df= pd.DataFrame(data)
+print("Dataset\n")
+print(df)
+
+le = LabelEncoder()
+for col in df.columns:
+  df[col]=le.fit_transform(df[col])
+
+print("Encoded dataset")
+print(df)
+
+X=df.drop('Play',axis=1)
+y=df['Play']
+
+model = DecisionTreeClassifier(criterion='entropy')
+model.fit(X,y)
+
+new_data=[[2,0,1]]
+pred = model.predict(new_data)
+
+print("Predication:")
+if(pred[0]==1):
+  print("Can play tennis")
+else:
+  print("Not allowed to play tennis")
+
+print("Decision Tree\n")
+rules = tree.export_text(
+    model,
+    feature_names=X.columns.tolist()
+)
+print(rules)
+
+
+5. KNN Model
+
+import pandas as pd
+import numpy as np
+from sklearn.metrics import accuracy_score
+from sklearn.preprocessing import StandardScaler
+from sklearn.model_selection import train_test_split
+
+# Dataset URL
+url = "https://raw.githubusercontent.com/jbrownlee/Datasets/master/pima-indians-diabetes.data.csv"
+
+# Column names for dataset
+columns = ['Pregnancies', 'Glucose', 'BloodPressure',
+           'SkinThickness', 'Insulin', 'BMI',
+           'DiabetesPedigreeFunction', 'Age', 'Outcome']
+
+df = pd.read_csv(url,names=columns)
+print(df)
+
+X = df.drop('Outcome',axis=1)
+y = df['Outcome'].values
+
+X_train, X_test, y_train,y_test= train_test_split(X,y,test_size=0.2,random_state=42)
+
+scaler = StandardScaler()
+X_train= scaler.fit_transform(X_train)
+X_test = scaler.transform(X_test)
+
+
+def KNN(X_train,y_train, X_test, k):
+  predications = []
+
+  for test in X_test:
+    distances=np.sqrt(np.sum((X_train - test)**2,axis=1))
+    k_labels = y_train[np.argsort(distances)[:k]]
+    pred = np.bincount(k_labels).argmax()
+
+    predications.append(pred)
+
+  return predications
+
+for k in [3,5,7,9]:
+  y_pred = KNN(X_train,y_train,X_test,k)
+
+  accuracy = accuracy_score(y_test,y_pred)
+  print("K=",k, " Accuracy=",accuracy*100)
+
+
+sample = [X_test[0]]
+pred = KNN(X_train,y_train,X_test,7)
+
+if(pred[0]==1):
+  print("Person has diabetes")
+
+else:
+  print("Person doesnt have diabetes")
+
+
+6. Naive_Bayes
+
+import pandas as pd
+from sklearn.preprocessing import LabelEncoder
+from sklearn.metrics import accuracy_score
+from sklearn.naive_bayes import GaussianNB
+from sklearn.model_selection import train_test_split
+
+data = {
+    'Outlook': ['Sunny', 'Sunny', 'Overcast', 'Rain'],
+    'Temperature': ['Hot', 'Hot', 'Hot', 'Mild'],
+    'Humidity': ['High', 'High', 'High', 'High'],
+    'Wind': ['Weak', 'Strong', 'Weak', 'Weak'],
+    'play': ['No', 'No', 'Yes', 'Yes']
+}
+
+df = pd.DataFrame(data)
+print(df)
+
+le = LabelEncoder()
+
+for col in df.columns:
+  df[col]= le.fit_transform(df[col])
+
+print("Encoded: ")
+print(df)
+
+X = df.drop('play',axis=1)
+y = df['play']
+
+X_train, X_test,y_train,y_test = train_test_split(X,y,test_size=0.2,random_state=1)
+model = GaussianNB()
+model.fit(X_train,y_train)
+
+y_pred = model.predict(X_test)
+
+print("Accuracy: ",accuracy_score(y_test,y_pred))
+
+new = [[2,1,0,1]]
+pred= model.predict(new)
+if(pred[0]==1):
+  print("play tennis")
+else:
+  print("No tennis")
+
+
+7. KMeans
+
+from sklearn.datasets import make_blobs
+from sklearn.cluster import KMeans
+import matplotlib.pyplot as plt
+
+X,y= make_blobs(n_samples=100,centers=3,random_state=0)
+
+wcss=[]
+for k in range(1,7):
+  model = KMeans(n_clusters=k, random_state=0, n_init=10)
+  model.fit(X)
+  wcss.append(model.inertia_)
+
+plt.plot(range(1,7),wcss,marker='o')
+plt.title("Elbow Method")
+plt.xlabel("K value")
+plt.ylabel("WCSS")
+plt.show()
+
+for k in [2,3,4]:
+  model = KMeans(n_clusters=k,random_state=0,n_init=10)
+  labels = model.fit_predict(X)
+
+  print("\n K= ",k)
+  print("WCSS: ",model.inertia_)
+
+  plt.scatter(X[:,0],X[:,1],c=labels)
+  plt.scatter(
+              model.cluster_centers_[:,0],
+              model.cluster_centers_[:,1],
+              marker='X',
+              color='red',
+              s=200)
+
+  plt.title(f"KMeans clustering:{k} ")
+  plt.show()
+
+
+8. AGNES and DIANA
+
+import matplotlib.pyplot as plt
+from sklearn.datasets import make_blobs
+from sklearn.cluster import AgglomerativeClustering, BisectingKMeans
+from scipy.cluster.hierarchy import dendrogram, linkage
+
+X,y = make_blobs(n_samples=20,centers=3,random_state=42)
+
+agnes = AgglomerativeClustering(n_clusters=3)
+agnes_labels = agnes.fit_predict(X)
+
+diana = BisectingKMeans(n_clusters=3)
+diana_labels = diana.fit_predict(X)
+
+#Dendrogram
+
+plt.figure(figsize=(8,5))
+linkage_matrix = linkage(X,method='ward')
+
+dendrogram(linkage_matrix)
+
+plt.title("Dendrogram")
+plt.xlabel("Data points")
+plt.ylabel("Distances")
+plt.show()
+
+plt.figure(figsize=(10,4))
+plt.subplot(1,2,1)
+plt.scatter(X[:,0],X[:,1],c=agnes_labels)
+plt.title("Agnes Graph")
+
+plt.subplot(1,2,2)
+plt.scatter(X[:,0],X[:,1],c=diana_labels)
+plt.title("Diana Graph")
+plt.show()
+
+
+9. DBSCAN 
+
+import matplotlib.pyplot as plt
+from sklearn.datasets import make_blobs
+from sklearn.cluster import DBSCAN
+
+X,y = make_blobs(n_samples=100,centers=3,random_state=42)
+
+db1=DBSCAN(eps=0.3,min_samples=5)
+db2=DBSCAN(eps=0.8,min_samples=5)
+db3=DBSCAN(eps=1.5,min_samples=3)
+
+label1 = db1.fit_predict(X)
+label2= db2.fit_predict(X)
+label3 = db3.fit_predict(X)
+
+plt.figure(figsize=(15,4))
+
+plt.subplot(1,3,1)
+plt.scatter(X[:,0],X[:,1],c=label1)
+plt.title("DBSCAN1")
+
+plt.subplot(1,3,2)
+plt.scatter(X[:,0],X[:,1],c=label2)
+plt.title("DBSCAN2")
+
+plt.subplot(1,3,3)
+plt.scatter(X[:,0],X[:,1],c=label3)
+plt.title("DBSCAN3")
+plt.show()
+
+10. PCA 
+
+import matplotlib.pyplot as plt
+from sklearn.decomposition import PCA
+from sklearn.datasets import load_iris
+
+data = load_iris()
+X=data.data
+y=data.target
+
+pca = PCA(n_components=2)
+X_pca = pca.fit_transform(X)
+
+plt.figure(figsize=(8,6))
+scatter = plt.scatter(X_pca[:,0],X_pca[:,1],c=y,cmap='viridis')
+plt.xlabel("First PC")
+plt.ylabel("Second PC")
+plt.title("PCA of Iris Datasets")
+plt.colorbar(scatter, label='Classes')
+plt.show()
+
+print("Explained variance ratio: ",pca.explained_variance_ratio_)
